@@ -323,6 +323,7 @@ h1 {
   </div>
 </div>
 
+
 <script>
 const wheel = document.getElementById("wheel");
 const startBtn = document.getElementById("startBtn");
@@ -331,13 +332,57 @@ const resultTitle = document.getElementById("resultTitle");
 const resultSub = document.getElementById("resultSub");
 
 const prizes = [
-  { win:true, angle:0, icon:"🍪", title:"ピッとワンクッキー GET！", sub:"おめでとうございます！" },
-  { win:false, angle:120, icon:"🐾", title:"ざんねん！", sub:"もう一度チャレンジ！" },
-  { win:false, angle:240, icon:"✨", title:"おしい！", sub:"次こそ当たり！" }
+  {
+    win: true,
+    angle: 0,
+    icon: "🍪",
+    title: "ピッとワンクッキー GET！",
+    sub: "おめでとうございます！",
+    voice: "あたりだよ！おめでとう！"
+  },
+  {
+    win: false,
+    angle: 120,
+    icon: "🐾",
+    title: "ざんねん！",
+    sub: "もう一度チャレンジ！",
+    voice: "ざんねん！またチャレンジしてね！"
+  },
+  {
+    win: false,
+    angle: 240,
+    icon: "✨",
+    title: "おしい！",
+    sub: "次こそ当たり！",
+    voice: "おしい！つぎは、あたるといいね！"
+  }
 ];
 
 let spinning = false;
 let currentRotation = 0;
+
+// ピッとワンの音声
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+
+  window.speechSynthesis.cancel();
+
+  const voice = new SpeechSynthesisUtterance(text);
+
+  voice.lang = "ja-JP";
+  voice.pitch = 1.5;
+  voice.rate = 1.05;
+  voice.volume = 1.0;
+
+  const voices = window.speechSynthesis.getVoices();
+  const japaneseVoice = voices.find(v => v.lang === "ja-JP");
+
+  if (japaneseVoice) {
+    voice.voice = japaneseVoice;
+  }
+
+  window.speechSynthesis.speak(voice);
+}
 
 function spin() {
   if (spinning) return;
@@ -346,11 +391,11 @@ function spin() {
   startBtn.disabled = true;
   startBtn.innerHTML = "<span>回転中</span>";
 
-  const result = prizes[Math.floor(Math.random()*3)];
-  const extraTurns = 5 + Math.floor(Math.random()*3);
+  const result = prizes[Math.floor(Math.random() * 3)];
+  const extraTurns = 5 + Math.floor(Math.random() * 3);
 
   const currentMod = ((currentRotation % 360) + 360) % 360;
-  const delta = -(result.angle + currentMod);
+  const delta = (360 - result.angle - currentMod + 360) % 360;
 
   currentRotation += extraTurns * 360 + delta;
   wheel.style.transform = `rotate(${currentRotation}deg)`;
@@ -360,28 +405,39 @@ function spin() {
     resultTitle.textContent = result.title;
     resultSub.textContent = result.sub;
 
-    if(result.win) confetti();
+    // ピッとワンが結果をしゃべる
+    speak(result.voice);
+
+    if (result.win) confetti();
 
     startBtn.disabled = false;
-    startBtn.innerHTML = "<span>ルーレット</span><span>スタート！</span>";
+    startBtn.innerHTML =
+      "<span>ルーレット</span><span>スタート！</span>";
+
     spinning = false;
   }, 3800);
 }
 
 function confetti() {
-  const colors = ["#f472b6","#fbbf24","#60a5fa"];
-  for(let i=0;i<50;i++){
+  const colors = ["#f472b6", "#fbbf24", "#60a5fa"];
+
+  for (let i = 0; i < 50; i++) {
     const div = document.createElement("div");
+
     div.className = "confetti";
-    div.style.left = Math.random()*100+"vw";
-    div.style.background = colors[Math.floor(Math.random()*colors.length)];
+    div.style.left = Math.random() * 100 + "vw";
+    div.style.background =
+      colors[Math.floor(Math.random() * colors.length)];
+
     document.body.appendChild(div);
-    setTimeout(()=>div.remove(),2000);
+
+    setTimeout(() => div.remove(), 2000);
   }
 }
 
 startBtn.addEventListener("click", spin);
 </script>
+
 
 </body>
 </html>
