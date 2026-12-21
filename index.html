@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -118,9 +119,11 @@ h1 {
 .seg1 {
   transform: rotate(0deg) translateY(-125px);
 }
+
 .seg2 {
   transform: rotate(120deg) translateY(-125px) rotate(-120deg);
 }
+
 .seg3 {
   transform: rotate(240deg) translateY(-125px) rotate(-240deg);
 }
@@ -185,7 +188,7 @@ h1 {
   font-size: clamp(22px, 2.8vw, 34px);
   box-shadow: 0 10px 0 #be185d;
   cursor: pointer;
-
+  touch-action: manipulation;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -234,6 +237,8 @@ h1 {
   width: 10px;
   height: 16px;
   top: -20px;
+  z-index: 100;
+  pointer-events: none;
   animation: fall 1.8s linear forwards;
 }
 
@@ -251,6 +256,18 @@ h1 {
   .roulette-wrap {
     width: 320px;
     height: 320px;
+  }
+
+  .seg1 {
+    transform: rotate(0deg) translateY(-95px);
+  }
+
+  .seg2 {
+    transform: rotate(120deg) translateY(-95px) rotate(-120deg);
+  }
+
+  .seg3 {
+    transform: rotate(240deg) translateY(-95px) rotate(-240deg);
   }
 
   .pitto-dog {
@@ -282,55 +299,101 @@ h1 {
   <div class="content">
 
     <div class="badge">✨ 1/3で当たる！</div>
+
     <h1>ピッとワンクッキー<br>ルーレット</h1>
-    <p class="lead">ボタンを押して、ピッとワンクッキーを当てよう！</p>
+
+    <p class="lead">
+      ボタンを押して、ピッとワンクッキーを当てよう！
+    </p>
 
     <div class="main">
 
       <div class="roulette-wrap">
+
         <div class="pointer">▼</div>
+
         <div class="wheel" id="wheel">
-          <div class="segment-label seg1"><div class="icon">🍪</div><div class="text">当たり</div></div>
-          <div class="segment-label seg2"><div class="icon">🐾</div><div class="text">はずれ</div></div>
-          <div class="segment-label seg3"><div class="icon">✨</div><div class="text">はずれ</div></div>
+
+          <div class="segment-label seg1">
+            <div class="icon">🍪</div>
+            <div class="text">当たり</div>
+          </div>
+
+          <div class="segment-label seg2">
+            <div class="icon">🐾</div>
+            <div class="text">はずれ</div>
+          </div>
+
+          <div class="segment-label seg3">
+            <div class="icon">✨</div>
+            <div class="text">はずれ</div>
+          </div>
+
         </div>
+
         <div class="center">🍪</div>
+
       </div>
 
       <div class="panel">
+
         <div class="result-box" id="resultBox">
+
           <div class="result-icon" id="resultIcon">🐶</div>
-          <div class="result-title" id="resultTitle">準備OK！</div>
-          <div class="result-sub" id="resultSub">スタートを押してください</div>
+
+          <div class="result-title" id="resultTitle">
+            準備OK！
+          </div>
+
+          <div class="result-sub" id="resultSub">
+            スタートを押してください
+          </div>
+
         </div>
 
         <div class="buttons">
+
           <button class="start-btn" id="startBtn">
             <span>ルーレット</span>
             <span>スタート！</span>
           </button>
+
         </div>
 
-        <div class="note">※当たり1枠、はずれ2枠のため、当たり確率は1/3です。</div>
+        <div class="note">
+          ※当たり1枠、はずれ2枠のため、当たり確率は1/3です。
+        </div>
+
       </div>
 
       <div class="character-area">
-        <div class="speech">ピッとワン！</div><br>
-        <img src="pitto-one.png" class="pitto-dog">
+
+        <div class="speech" id="speech">
+          ピッとワン！
+        </div>
+
+        <br>
+
+        <img src="pitto-one.png"
+             class="pitto-dog"
+             alt="ピッとワン">
+
       </div>
 
     </div>
   </div>
 </div>
 
-
 <script>
+
 const wheel = document.getElementById("wheel");
 const startBtn = document.getElementById("startBtn");
 const resultIcon = document.getElementById("resultIcon");
 const resultTitle = document.getElementById("resultTitle");
 const resultSub = document.getElementById("resultSub");
+const speech = document.getElementById("speech");
 
+// 抽選結果
 const prizes = [
   {
     win: true,
@@ -354,78 +417,168 @@ const prizes = [
     icon: "✨",
     title: "おしい！",
     sub: "次こそ当たり！",
-    voice: "おしい！つぎは、あたるといいね！"
+    voice: "おしい！つぎはあたるといいね！"
   }
 ];
 
 let spinning = false;
 let currentRotation = 0;
 
-// ピッとワンの音声
-function speak(text) {
+// 音声オブジェクトを保持
+let currentUtterance = null;
+let japaneseVoice = null;
+
+// 日本語音声を取得
+function loadVoices() {
+
   if (!("speechSynthesis" in window)) return;
 
-  window.speechSynthesis.cancel();
-
-  const voice = new SpeechSynthesisUtterance(text);
-
-  voice.lang = "ja-JP";
-  voice.pitch = 1.5;
-  voice.rate = 1.05;
-  voice.volume = 1.0;
-
   const voices = window.speechSynthesis.getVoices();
-  const japaneseVoice = voices.find(v => v.lang === "ja-JP");
 
-  if (japaneseVoice) {
-    voice.voice = japaneseVoice;
-  }
-
-  window.speechSynthesis.speak(voice);
+  japaneseVoice =
+    voices.find(v => v.lang === "ja-JP") ||
+    voices.find(v => v.lang.startsWith("ja")) ||
+    null;
 }
 
+// 音声一覧の読み込み
+if ("speechSynthesis" in window) {
+
+  loadVoices();
+
+  window.speechSynthesis.addEventListener(
+    "voiceschanged",
+    loadVoices
+  );
+}
+
+// ピッとワンの音声読み上げ
+function speak(text) {
+
+  if (!("speechSynthesis" in window)) return;
+
+  const synth = window.speechSynthesis;
+
+  // 停止状態から復帰
+  synth.resume();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+
+  utterance.lang = "ja-JP";
+  utterance.pitch = 1.5;
+  utterance.rate = 1.05;
+  utterance.volume = 1.0;
+
+  if (japaneseVoice) {
+    utterance.voice = japaneseVoice;
+  }
+
+  // iPad対策として音声オブジェクトを保持
+  currentUtterance = utterance;
+
+  utterance.onerror = function(event) {
+    console.warn("音声再生エラー:", event.error);
+  };
+
+  utterance.onend = function() {
+    if (currentUtterance === utterance) {
+      currentUtterance = null;
+    }
+  };
+
+  synth.speak(utterance);
+}
+
+// ルーレット開始
 function spin() {
+
   if (spinning) return;
+
+  // ボタンを押した直後に音声を再生
+  // iPad・iPhoneの音声再生制限対策
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  speak("なにがでるかな？");
+
   spinning = true;
 
   startBtn.disabled = true;
   startBtn.innerHTML = "<span>回転中</span>";
 
-  const result = prizes[Math.floor(Math.random() * 3)];
-  const extraTurns = 5 + Math.floor(Math.random() * 3);
+  resultIcon.textContent = "🐶";
+  resultTitle.textContent = "ドキドキ！";
+  resultSub.textContent = "なにが出るかな？";
 
-  const currentMod = ((currentRotation % 360) + 360) % 360;
-  const delta = (360 - result.angle - currentMod + 360) % 360;
+  speech.textContent = "なにが出るかな？";
+
+  // 3分の1の確率で抽選
+  const result =
+    prizes[Math.floor(Math.random() * 3)];
+
+  const extraTurns =
+    5 + Math.floor(Math.random() * 3);
+
+  const currentMod =
+    ((currentRotation % 360) + 360) % 360;
+
+  const delta =
+    (360 - result.angle - currentMod + 360) % 360;
 
   currentRotation += extraTurns * 360 + delta;
-  wheel.style.transform = `rotate(${currentRotation}deg)`;
 
+  wheel.style.transform =
+    `rotate(${currentRotation}deg)`;
+
+  // ルーレット停止後
   setTimeout(() => {
+
     resultIcon.textContent = result.icon;
     resultTitle.textContent = result.title;
     resultSub.textContent = result.sub;
 
+    speech.textContent = result.voice;
+
     // ピッとワンが結果をしゃべる
     speak(result.voice);
 
-    if (result.win) confetti();
+    // 当たりの場合は紙吹雪
+    if (result.win) {
+      confetti();
+    }
 
     startBtn.disabled = false;
+
     startBtn.innerHTML =
-      "<span>ルーレット</span><span>スタート！</span>";
+      "<span>ルーレット</span>" +
+      "<span>スタート！</span>";
 
     spinning = false;
+
   }, 3800);
 }
 
+// 紙吹雪
 function confetti() {
-  const colors = ["#f472b6", "#fbbf24", "#60a5fa"];
+
+  const colors = [
+    "#f472b6",
+    "#fbbf24",
+    "#60a5fa",
+    "#a78bfa",
+    "#34d399"
+  ];
 
   for (let i = 0; i < 50; i++) {
+
     const div = document.createElement("div");
 
     div.className = "confetti";
-    div.style.left = Math.random() * 100 + "vw";
+
+    div.style.left =
+      Math.random() * 100 + "vw";
+
     div.style.background =
       colors[Math.floor(Math.random() * colors.length)];
 
@@ -436,8 +589,8 @@ function confetti() {
 }
 
 startBtn.addEventListener("click", spin);
-</script>
 
+</script>
 
 </body>
 </html>
